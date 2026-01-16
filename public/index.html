@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Météo locale</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-4">
+    <h1>🌤️ Météo ici</h1>
+
+    <p>
+        Latitude : <span id="latitude"></span><br>
+        Longitude : <span id="longitude"></span><br>
+        Ville : <span id="city"></span><br>
+        Pays : <span id="country"></span><br><br>
+
+        <img id="icon" alt="Weather icon"><br>
+        <span id="summary"></span><br>
+        Température : <span id="temperature"></span> °C<br>
+        Qualité air (DEFRA) : <span id="airQualityIndex"></span><br>
+        PM2.5 : <span id="pm25"></span>
+    </p>
+
+    <div class="mb-3">
+        <label class="form-label">Mood</label>
+        <input type="text" class="form-control" id="mood" value="good">
+    </div>
+
+    <button id="submit" class="btn btn-primary">Envoyer</button>
+</div>
+
+<script>
+let lat, long, city, country, condition, temperature, defra, pm25;
+
+if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(async position => {
+        lat = position.coords.latitude;
+        long = position.coords.longitude;
+
+        document.getElementById('latitude').textContent = lat;
+        document.getElementById('longitude').textContent = long;
+
+        try {
+            const apiUrl =  `/weather/${lat}/${long}`;
+            const response = await fetch(apiUrl);
+
+            const json = await response.json();
+
+            if (json.error || !json.location || !json.current) {
+                document.getElementById('city').textContent = '-';
+                document.getElementById('country').textContent = '-';
+                document.getElementById('summary').textContent = `Erreur météo: ${json.error || 'Réponse invalide'}`;
+                document.getElementById('temperature').textContent = '-';
+                document.getElementById('airQualityIndex').textContent = '-';
+                document.getElementById('pm25').textContent = '-';
+                document.getElementById('icon').src = '';
+                return;
+            }
+
+            city = json.location.name;
+            country = json.location.country;
+            condition = json.current.condition.text;
+            temperature = json.current.temp_c;
+            defra = json.current.air_quality['gb-defra-index'];
+            pm25 = json.current.air_quality.pm2_5;
+
+            document.getElementById('city').textContent = city;
+            document.getElementById('country').textContent = country;
+            document.getElementById('icon').src = json.current.condition.icon;
+            document.getElementById('summary').textContent = condition;
+            document.getElementById('temperature').textContent = temperature;
+            document.getElementById('airQualityIndex').textContent = defra;
+            document.getElementById('pm25').textContent = pm25;
+
+        } catch (err) {
+            console.error(err);
+            alert("Erreur lors de la récupération météo");
+        }
+
+    }, err => {
+        alert("Impossible d'obtenir votre position : " + err.message);
+    });
+} else {
+    alert("Géolocalisation non disponible");
+}
+
+document.getElementById('submit').addEventListener('click', async () => {
+    const mood = document.getElementById('mood').value;
+    const data = { lat, long, city, country, condition, temperature, defra, pm25, mood };
+
+    try {
+        const response = await fetch('/api/locations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        console.log(result);
+        alert("Données envoyées !");
+    } catch (err) {
+        console.error(err);
+        alert("Erreur lors de l'envoi des données");
+    }
+});
+</script>
+</body>
+</html>
