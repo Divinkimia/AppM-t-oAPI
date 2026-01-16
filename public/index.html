@@ -28,10 +28,21 @@
     </div>
 
     <button id="submit" class="btn btn-primary">Envoyer</button>
+    <a href="all.html" class="btn btn-secondary">Voir les enregistrements</a>
 </div>
 
 <script>
 let lat, long, city, country, condition, temperature, defra, pm25;
+
+// Fonction pour convertir l'indice DEFRA en label
+function getDefraLabel(index) {
+    if (!index) return '-';
+    const num = parseInt(index);
+    if (num <= 3) return 'Faible';
+    if (num <= 6) return 'Modéré';
+    if (num <= 9) return 'Élevé';
+    return 'Très élevé';
+}
 
 if ('geolocation' in navigator) {
     navigator.geolocation.getCurrentPosition(async position => {
@@ -70,7 +81,7 @@ if ('geolocation' in navigator) {
             document.getElementById('icon').src = json.current.condition.icon;
             document.getElementById('summary').textContent = condition;
             document.getElementById('temperature').textContent = temperature;
-            document.getElementById('airQualityIndex').textContent = defra;
+            document.getElementById('airQualityIndex').textContent = getDefraLabel(defra) + ` (${defra})`;
             document.getElementById('pm25').textContent = pm25;
 
         } catch (err) {
